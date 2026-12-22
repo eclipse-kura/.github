@@ -185,7 +185,7 @@ Example of an annotated scenario:
 
 ```java
 @Test
-@TestIssue("KURA-987")
+@TestIssue("ECESF-987")
 @TestLevel(Levels.INTEGRATION)
 @TestTechnique({ Techniques.FT, Techniques.EG })
 @TestDescription("Verifies that storing a wire envelope fails when the configured table does not exist")
@@ -206,7 +206,7 @@ Each new test must have all of the following annotations:
 
 | Annotation             | Value                                                                                                                                  |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| `@TestIssue`           | The Jira ID(s) of the feature, fix or change under test, e.g. `"KURA-987"` or `{ "KURA-987", "KURA-988" }`                             |
+| `@TestIssue`           | The Jira ID(s) of the feature, fix or change under test, e.g. `"ECESF-987"` or `{ "ECESF-987", "ECESF-988" }`                             |
 | `@TestLevel`           | `Levels.UNIT` for unit tests, `Levels.INTEGRATION` for integration tests, `Levels.E2E` for end-to-end tests on a target device         |
 | `@TestTechnique`       | One or more techniques, e.g. `Techniques.FT` or `{ Techniques.FT, Techniques.EC }`. See [Choosing the technique](#choosing-the-technique) |
 | `@TestDescription`     | Human-readable text: what the test verifies                                                                                            |

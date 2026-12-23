@@ -86,6 +86,7 @@ Keep this in mind when contributing to the Eclipse Kura project.
   * [SonarLint](http://www.sonarlint.org/eclipse/index.html)
 * Make your changes
 * Make sure you include test cases for non-trivial features
+* Make sure each new test is annotated as explained in [Test Annotations](#test-annotations)
 * Make sure the test suite passes after your changes
 * Make sure copyright headers are included in (all) files including updated year(s)
 * Make sure build plugins and dependencies and their versions have (approved) CQs
@@ -173,6 +174,77 @@ public void storeOnNotExistentTable() {
 Since step and scenario methods are not allowed to return any value, it is sometimes necessary to maintain an **internal state** inside the feature class. Where the tested features require complex dependencies, it might be useful to define an **abstract helper class** which will be inherited by all the feature classes.
 
 The Gherkin reference: https://cucumber.io/docs/gherkin/reference/ 
+
+### Test Annotations
+
+Every new test method must be annotated with the annotations provided by [kura-test-annotations](https://github.com/eclipse-kura/kura-test-annotations). They trace each test to the change it verifies and are shown in the [Allure](https://allurereport.org/) test report.
+
+To add the dependency to a test project, see the [usage instructions](https://github.com/eclipse-kura/kura-test-annotations/blob/develop/README.md#usage). For complete examples, see [EXAMPLES.md](https://github.com/eclipse-kura/kura-test-annotations/blob/develop/EXAMPLES.md).
+
+Example of an annotated scenario:
+
+```java
+@Test
+@TestIssue("ECESF-987")
+@TestLevel(Levels.INTEGRATION)
+@TestTechnique({ Techniques.FT, Techniques.EG })
+@TestDescription("Verifies that storing a wire envelope fails when the configured table does not exist")
+@TestData("Open database connection, configuration with the name of a non-existent table, one wire envelope received")
+@TestExpectedResults("An exception is thrown and no data is stored")
+public void storeOnNotExistentTable() {
+  givenDatabaseConnection();
+  givenConfigurationWithWrongTableName();
+
+  whenWireEnvelopeArrives();
+
+  thenThrowException();
+  thenDataNotStored();
+}
+```
+
+Each new test must have all of the following annotations:
+
+| Annotation             | Value                                                                                                                                  |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `@TestIssue`           | The Jira ID(s) of the feature, fix or change under test, e.g. `"ECESF-987"` or `{ "ECESF-987", "ECESF-988" }`                             |
+| `@TestLevel`           | `Levels.UNIT` for unit tests, `Levels.INTEGRATION` for integration tests, `Levels.E2E` for end-to-end tests on a target device         |
+| `@TestTechnique`       | One or more techniques, e.g. `Techniques.FT` or `{ Techniques.FT, Techniques.EC }`. See [Choosing the technique](#choosing-the-technique) |
+| `@TestDescription`     | Human-readable text: what the test verifies                                                                                            |
+| `@TestData`            | Human-readable text: the inputs of the test and the procedure                                                                          |
+| `@TestExpectedResults` | Human-readable text: the expected results                                                                                              |
+
+`@TestRequirement` replaces `@TestIssue` only when annotating **already existing** tests for which there is no Jira issue. Its value is the ID of the documented requirement(s) the test verifies, e.g. `@TestRequirement({ "DR-CAN-03", "DR-CAN-04" })`. Do not use it for new tests.
+
+In parametrized tests, `@TestData` and `@TestExpectedResults` would be the same for every run. Call `TestSpecification.data(...)` and `TestSpecification.expectedResults(...)` in the test body instead, as shown in the [parametrized test example](https://github.com/eclipse-kura/kura-test-annotations/blob/develop/EXAMPLES.md#example-3-parametrized-test-with-testspecification).
+
+#### Choosing the technique
+
+Pick the techniques by asking **how the test inputs were chosen**. Start from `FT`, then add every other label that applies.
+
+| Label | Technique                                          | Use it when the test...                                                     | Example                                                          | EN 50716:2023       |
+|-------|----------------------------------------------------|-----------------------------------------------------------------------------|------------------------------------------------------------------|---------------------|
+| `FT`  | Functional (black-box) test from the specification | checks specified behaviour from the outside, ignoring the implementation    | a valid configuration is applied and the service connects        | Table A.13 (NOTE 2) |
+| `EC`  | Equivalence classes and input partition testing    | uses one representative value for each group of inputs treated the same way | port: one valid value, one out of range, one non-numeric         | D.18                |
+| `BVA` | Boundary value analysis                            | uses values at, or just beyond, the limits of a range or a size             | port: `0`, `1`, `65535`, `65536`; list: empty, 1 element         | D.4                 |
+| `EG`  | Error guessing                                     | tries a case that experience says is likely to break, or checks robustness  | connection dropped while publishing, corrupted file, double stop | D.20                |
+| `IT`  | Interface testing                                  | checks the parameters exchanged across an interface between components      | each parameter of a service API at its extremes, others normal   | D.34                |
+| `PT`  | Performance testing                                | measures response time, memory or behaviour under load against a target     | 1000 messages are processed in less than 2 s                     | Table A.18          |
+| `ES`  | Error seeding                                      | runs against code with **deliberately inserted bugs**, to assess the tests  | mutation testing                                                 | D.21                |
+
+For example, a test that checks that ports `0` and `65536` are rejected is annotated with `@TestTechnique({ Techniques.FT, Techniques.BVA })`.
+
+Commonly confused:
+
+- **`EC` or `BVA`?** A value from the middle of a group is `EC`, a value at its edge is `BVA`. Use both if the test covers both.
+- **`EG` or `ES`?** A mock that throws an exception or simulates a failure is `EG`. `ES` requires bugs inserted in the code under test, so it is rarely needed.
+- **`IT` or `Levels.INTEGRATION`?** `IT` is about what is tested (the interface), the level is about how much software is assembled. An integration test is not automatically `IT`.
+
+#### Contributors without a Jira ID
+
+The `@TestIssue` annotation is mandatory and its presence is checked by PMD. Since the Jira board is internal to the project maintainers, external contributors can proceed in one of these ways:
+
+- **Ask the maintainers for a Jira ID** in the Pull Request, then use it in the annotation. The maintainers will create the corresponding Jira task, linking the original GitHub issue if there is one.
+- **Leave the ID to the maintainers**: they can merge the Pull Request and later create the Jira task and fill in the annotation.
 
 ### Manual Tests
 
